@@ -1,9 +1,25 @@
-# RDR2 模组安装助手 v1.3.1（RDR2ModInstaller）
+# RDR2 模组安装助手 v1.3.4（RDR2ModInstaller）
 
 > **给玩家用的本地 Windows 桌面工具（不是网页，不需要联网）。**
 > 这是与 GTA6 模组安装助手完全分开的独立项目：独立源码、独立界面、独立图标、独立版本号和独立发行包，不共用 GTA6 的代码、资源或状态目录。
 
 双击 `Windows/RDR2ModInstaller.exe` 打开：左侧步骤导航 + 右侧单页内容，按 3 步操作：**选择包含 `RDR2.exe` 的游戏根目录 → 导入并勾选 MOD → 安装 / 卸载**。四个 RDR2 前置目录的内容（4 组共 23 个文件）已完整内嵌在 exe 里，断网也能离线安装；完全免费，不锁任何功能。
+
+## v1.3.4 更新（修复切页残影 / 边缘重叠 / 侧栏悬停闪烁）
+
+1. **修复切页后右侧/底部多层残影和重叠边框**：`main.go` `slidePageIn` 每帧移动页面后的 `RedrawWindow`，以及 `showPage` 动画结束对主窗口的整窗重绘，全部补上 `RDW_ERASE`，先擦掉页面滑走后露出的旧帧像素再重绘子控件；`buildUI` 新增 `mw.SizeChanged` 整窗 `RDW_ERASE|RDW_INVALIDATE|RDW_ALLCHILDREN|RDW_UPDATENOW` 重绘，拖动窗口边框后也保持一致。
+2. **修复鼠标划过侧栏/按钮时闪屏**：`sidebar_windows.go:33` 侧栏步骤栏由 `PaintNoErase` 改为 `PaintBuffered`；`theme_windows.go`（标题横幅、提示条、按钮、条幅）与 `wraptext_windows.go` 的全部自绘控件统一改为 `PaintBuffered` 缓冲绘制，不再边擦边画。
+3. **版本同步**：`core/state.go:15` `Version = "1.3.4"`、`winres/winres.json`（1.3.4.0）、README、使用说明、SHA256SUMS 更新；Windows 实机验证步骤 1→2→3→1 切换后右侧和底部无残影、无重复边框，悬停正常。
+
+## v1.3.2 更新（中英文切换：默认中文，右上角 EN / 中文 按钮）
+
+1. **全界面中英文切换**：默认中文；右上角新增「EN」按钮，点击后窗口标题、左侧步骤、主页面标题/说明/按钮/提示、STATUS、已安装内容面板、运行日志、文件选择器与所有确认/提示弹窗都切换为英文，按钮变为「中文」可切回。语言选择保存到 `%LOCALAPPDATA%\RDR2ModInstaller\ui-settings.json`（`lang`），重启后保持上次语言。
+2. **实现位置**：
+   - `i18n_windows.go:28` `tr()`（约 450 条中译英 + `步骤 ` / 动态模板替换）、`:79` `registerLabel`（登记可刷新标签源串）、`:120` `toggleLanguage`（翻转语言、保存设置、刷新标签/表格列/窗口标题并重绘）。
+   - `theme_windows.go:291` `newHeaderBanner` 自绘 84×30 皮革金边语言按钮并接收点击回调；`progress_windows.go:146/153` `drawTextPx` / `measureTextPx` 统一先翻译再测量，避免英文被截断。
+   - `main.go:1249` `refreshTableHeaders` 切换第 2 步表头（MOD 名称 / 识别类型 / 安装状态）；第 2 步工具栏、状态栏、窗口标题、进度条、安装/卸载结果都接 `tr()`。英文按钮加宽（Select all / Select none / Rename display name / Remove selected 完整显示）。
+   - `dialogs_windows.go:296` 只装前置弹窗、`:422` 一键卸前置弹窗：标题、四组前置名称与说明、状态行、按钮、未勾选提示均翻译；复选框和底部按钮加宽，英文不截断。
+3. **版本同步**：`core/state.go:15` `Version = "1.3.4"`、`winres/winres.json`（1.3.4.0）、README、使用说明、发行包 SHA-256 全部更新；`go test ./...` 通过；Windows 实机验证中英切换、重启持久化、步骤 1→3 与只装前置弹窗无残留中文。
 
 ## v1.3.1 更新（未勾选不再误删 + 页面滑入动画 + 文件属性公司名统一）
 
@@ -48,16 +64,16 @@
 ## 发行包内容
 
 ```
-RDR2ModInstaller-1.3.1/
+RDR2ModInstaller-1.3.4/
 ├─ README.md                      本文件（功能、边界、关键源码位置与行号）
 ├─ 使用说明.txt                   玩家快速上手说明
 ├─ SHA256SUMS.txt                 发行版 exe 的 SHA-256 校验值
 └─ Windows/
-   └─ RDR2ModInstaller.exe        v1.3.1 主程序（Windows x64）
+   └─ RDR2ModInstaller.exe        v1.3.4 主程序（Windows x64）
 ```
 
 - 主程序 SHA-256：见 `SHA256SUMS.txt`
-- 文件版本 / 产品版本：`1.3.1.0`
+- 文件版本 / 产品版本：`1.3.4.0`
 - 定位：完全免费、不锁功能、不自动下载任何第三方 MOD；只处理玩家显式导入并勾选的包。
 - 独立状态目录：`%LOCALAPPDATA%\RDR2ModInstaller\`（`state.json` / `catalog.json` / `imports/` / `backups/`），与 GTA6 工具互不干扰。
 
@@ -124,7 +140,7 @@ RDR2ModInstaller-1.3.1/
 - 外部 MOD 仅自动识别根目录 `.asi`、`scripts\`、`lml\` 这三类常见位置，其他位置请手动处理。
 - 重命名只改工具内显示名，真实文件名永远不变。
 
-## 关键源码文件与行号（v1.3.1）
+## 关键源码文件与行号（v1.3.4）
 
 - 入口与 UI（`main.go`）：
   - `:1475` `buildUI`、`:1522` `main`；`:1249` 第 1 步、`:1311` 第 2 步、`:1382` 第 3 步（6 按钮行 + 进度条 + 已安装内容）。
@@ -144,8 +160,9 @@ RDR2ModInstaller-1.3.1/
 - 界面面板与弹窗：
   - `installed_windows.go:485` `refreshInstalledPanel`（外部 MOD 行）、`:422` `updateInstalledSummary`。
   - `dialogs_windows.go:294` `chooseRDR2PrereqSelection`（只装前置四组自选）、`:420` `chooseRDR2PrereqUninstall`（一键卸前置四组自选）。
-  - 版本与文件属性：`core/state.go:15`（`Version`）、`winres/winres.json`（`CompanyName` / `LegalCopyright` = `GTA VI 查询站`、版本 1.3.1.0、语言 0804）。
+  - 版本与文件属性：`core/state.go:15`（`Version`）、`winres/winres.json`（`CompanyName` / `LegalCopyright` = `GTA VI 查询站`、版本 1.3.4.0、语言 0804）。
   - `ui_icon_windows.go:12/27` 官方图标加载与应用；`sidebar_windows.go:94` 侧栏官方图标。
+- 中英文切换：`i18n_windows.go:28` `tr()`、`:79` `registerLabel`、`:120` `toggleLanguage`（保存 `ui-settings.json`）；`theme_windows.go:291` 右上角语言按钮；`progress_windows.go:146/153` 绘制与测量统一翻译；`main.go:1249` 表头刷新；`dialogs_windows.go:296/422` 只装前置/一键卸前置英文弹窗。
 - 测试：`core/core_test.go`、`core/reconcile_test.go`、`core/selection_test.go`、`core/external_test.go`（新增：已有同内容 MOD 登记后卸载真删、外部 MOD 扫描与选中删除、只卸前置保留 MOD、通用包与结构目录保留）。
 
 ## 构建命令（维护用）

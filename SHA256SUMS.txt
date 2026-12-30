@@ -1,1 +1,1 @@
-df858af0d24f69e4d0ff9a44ebfc21dd4d65f457086105a949ecc90a2a88760a  Windows/RDR2ModInstaller.exe
+8af53c09e22138196122b8a91d83b3890d57e7d65298bbd06fa0bd78bf5d14e2  Windows/RDR2ModInstaller.exe
