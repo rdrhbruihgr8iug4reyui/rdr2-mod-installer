@@ -1,9 +1,22 @@
-# RDR2 模组安装助手 v1.3.0（RDR2ModInstaller）
+# RDR2 模组安装助手 v1.3.1（RDR2ModInstaller）
 
 > **给玩家用的本地 Windows 桌面工具（不是网页，不需要联网）。**
 > 这是与 GTA6 模组安装助手完全分开的独立项目：独立源码、独立界面、独立图标、独立版本号和独立发行包，不共用 GTA6 的代码、资源或状态目录。
 
 双击 `Windows/RDR2ModInstaller.exe` 打开：左侧步骤导航 + 右侧单页内容，按 3 步操作：**选择包含 `RDR2.exe` 的游戏根目录 → 导入并勾选 MOD → 安装 / 卸载**。四个 RDR2 前置目录的内容（4 组共 23 个文件）已完整内嵌在 exe 里，断网也能离线安装；完全免费，不锁任何功能。
+
+## v1.3.1 更新（未勾选不再误删 + 页面滑入动画 + 文件属性公司名统一）
+
+1. **修复「卸载选中」没勾选却删掉 MOD（核心 bug）**：
+   - 原因：下方「已安装内容」框一个都没勾时，旧逻辑会回退去读第 2 步导入列表的勾选状态（导入后默认全勾），所以在已安装框没勾也会触发删除。
+   - 现在 `main.go:851` `onUninstallSelected` 只认下方「已安装内容」框的 `installedCheckedIDs()`，回退逻辑和 `notInstalled` 分支已全部删除；一个都没勾时直接弹窗「还没有勾选要卸载的 MOD」（`main.go:870`）并返回，不读写任何文件、没有任何回退路径。需要全清前置+MOD 仍请用「一键卸载」（会先弹确认框并逐个移入回收站）。
+   - 一并检查其他操作：「一键卸载」先弹确认框，「一键卸前置」/「只装前置」弹窗内至少勾一组才可确认，「移除选中」未勾选时直接提示，不存在类似的隐式回退。
+2. **左侧步骤切换加丝滑横向滑入动画**：
+   - `main.go:1028` `freezePageRedraw` / `unfreezePageRedraw`、`:1051` `slideInPage`、`:1140` `showPage`。点侧栏步骤后新页面按方向从右/左侧滑入，230ms、ease-out cubic；每 10ms 轮询新页面实际布局完成（宽>40、高>20）再滑动，最多等 700ms；结束时 `RedrawWindow(RDW_INVALIDATE|RDW_ALLCHILDREN|RDW_UPDATENOW)` 强制整页重绘，避免按钮/状态条残影。
+   - 先切可见性再冻结重绘；快速连点用递增 `pageAnimSeq` 让旧动画协程立刻退出；布局超时或异常会解除冻结，页面照常显示，不会白屏。
+3. **文件属性公司名统一**：
+   - `winres/winres.json` 升到 `1.3.1.0` / `1.3.1`，版本信息语言表改为 `0804`（与 GTA6 工具一致），`CompanyName` = `GTA VI 查询站`、`LegalCopyright` = `© GTA VI 查询站`，并补充 `Comments`；右键 exe → 属性 → 详细信息可核对，不再是一串字母。
+4. **版本同步**：`core/state.go:15` `Version = "1.3.1"`，winres、README、使用说明、发行包 SHA-256 全部更新；`go test ./...` 通过；Windows 实机验证步骤 1→2→3 切换动画、未勾选「卸载选中」弹窗且文件全部保留。
 
 ## v1.3.0 更新（MOD 真删 + 自动拆包 + 根目录已有 MOD 自动识别 + 单独一键卸前置）
 
@@ -35,16 +48,16 @@
 ## 发行包内容
 
 ```
-RDR2ModInstaller-1.3.0/
+RDR2ModInstaller-1.3.1/
 ├─ README.md                      本文件（功能、边界、关键源码位置与行号）
 ├─ 使用说明.txt                   玩家快速上手说明
 ├─ SHA256SUMS.txt                 发行版 exe 的 SHA-256 校验值
 └─ Windows/
-   └─ RDR2ModInstaller.exe        v1.3.0 主程序（Windows x64）
+   └─ RDR2ModInstaller.exe        v1.3.1 主程序（Windows x64）
 ```
 
 - 主程序 SHA-256：见 `SHA256SUMS.txt`
-- 文件版本 / 产品版本：`1.3.0.0`
+- 文件版本 / 产品版本：`1.3.1.0`
 - 定位：完全免费、不锁功能、不自动下载任何第三方 MOD；只处理玩家显式导入并勾选的包。
 - 独立状态目录：`%LOCALAPPDATA%\RDR2ModInstaller\`（`state.json` / `catalog.json` / `imports/` / `backups/`），与 GTA6 工具互不干扰。
 
@@ -111,12 +124,13 @@ RDR2ModInstaller-1.3.0/
 - 外部 MOD 仅自动识别根目录 `.asi`、`scripts\`、`lml\` 这三类常见位置，其他位置请手动处理。
 - 重命名只改工具内显示名，真实文件名永远不变。
 
-## 关键源码文件与行号（v1.3.0）
+## 关键源码文件与行号（v1.3.1）
 
 - 入口与 UI（`main.go`）：
-  - `:1344` `buildUI`、`:1390` `main`；`:1118` 第 1 步、`:1180` 第 2 步、`:1251` 第 3 步（6 按钮行 + 进度条 + 已安装内容）。
-  - `:226` `refreshModState`（state MOD + 外部扫描 MOD 合并）、`:272` `refreshGameStatus`、`:625` `modDisplayName`。
-  - `:696` `onInstall`（安装完成显示 Adopt 计数）、`:793` `onUninstallAll`（含外部 MOD 计数）、`:845` `onUninstallSelected`（混合卸载本工具 MOD 与外部 MOD）、`:946` `onUninstallPrereqs`（一键卸前置）、`:989` `finishUninstall`。
+  - `:1475` `buildUI`、`:1522` `main`；`:1249` 第 1 步、`:1311` 第 2 步、`:1382` 第 3 步（6 按钮行 + 进度条 + 已安装内容）。
+  - `:232` `refreshModState`（state MOD + 外部扫描 MOD 合并）、`:278` `refreshGameStatus`、`:631` `modDisplayName`。
+  - `:702` `onInstall`（安装完成显示 Adopt 计数）、`:799` `onUninstallAll`（含外部 MOD 计数）、`:851` `onUninstallSelected`（只认已安装框勾选；`:870` 未勾选弹窗）、`:933` `onUninstallPrereqs`（一键卸前置）、`:976` `finishUninstall`。
+  - `:1028` `freezePageRedraw` / `unfreezePageRedraw`、`:1051` `slideInPage`（230ms 滑入 + 轮询布局 + 结束整页重绘）、`:1140` `showPage`（页面切换与动画序号）、`:1202` `updateSidebar`。
 - 外部 MOD 与前置卸载（`core/external.go`）：
   - `:56` `ScanDiskMods`、`:81` `scanDiskModsWithCovered`、`:303` `ScanUninstallPrereqs`、`:324` `UninstallDiskMods`、`:423` `UninstallPrereqs`、`:578` `isModAdoptableRel`。
 - 安装计划 / 执行 / 卸载（`core/`）：
@@ -130,6 +144,7 @@ RDR2ModInstaller-1.3.0/
 - 界面面板与弹窗：
   - `installed_windows.go:485` `refreshInstalledPanel`（外部 MOD 行）、`:422` `updateInstalledSummary`。
   - `dialogs_windows.go:294` `chooseRDR2PrereqSelection`（只装前置四组自选）、`:420` `chooseRDR2PrereqUninstall`（一键卸前置四组自选）。
+  - 版本与文件属性：`core/state.go:15`（`Version`）、`winres/winres.json`（`CompanyName` / `LegalCopyright` = `GTA VI 查询站`、版本 1.3.1.0、语言 0804）。
   - `ui_icon_windows.go:12/27` 官方图标加载与应用；`sidebar_windows.go:94` 侧栏官方图标。
 - 测试：`core/core_test.go`、`core/reconcile_test.go`、`core/selection_test.go`、`core/external_test.go`（新增：已有同内容 MOD 登记后卸载真删、外部 MOD 扫描与选中删除、只卸前置保留 MOD、通用包与结构目录保留）。
 
@@ -144,4 +159,4 @@ GOPROXY=https://goproxy.cn,direct GOFLAGS=-mod=mod GOOS=windows GOARCH=amd64 \
   -o dist/RDR2ModInstaller.exe .
 ```
 
-版本号按三段式递增并同步 `core.Version`、`winres/winres.json`、README、使用说明与发行包 SHA-256。
+版本号按三段式递增并同步 `core.Version`、`winres/winres.json`、README、使用说明与发行包 SHA-256。`go-winres` 生成 `rsrc_windows_amd64.syso` 后需一起提交/构建。
